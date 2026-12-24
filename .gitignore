@@ -2,7 +2,8 @@
 /data/
 /dist/
 node_modules/
-web/dist/
+web/dist/*
+!web/dist/.gitkeep
 web/public/anvil.wasm
 web/public/wasm_exec.js
 *.test
