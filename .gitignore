@@ -1,0 +1,10 @@
+/bin/
+/data/
+/dist/
+node_modules/
+web/dist/
+web/public/anvil.wasm
+web/public/wasm_exec.js
+*.test
+*.prof
+.DS_Store
