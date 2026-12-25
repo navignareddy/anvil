@@ -1,0 +1,46 @@
+{
+  "runs": 5000,
+  "passed": 5000,
+  "virtualSecondsPerRun": 12,
+  "operations": 3389817,
+  "unknownOutcomes": 16007,
+  "crashes": 75475,
+  "crashesDuringFlush": 17264,
+  "fullBlackouts": 7161,
+  "partitions": 35931,
+  "elections": 56810,
+  "snapshotsInstalled": 9262,
+  "unflushedBytesDropped": 620405,
+  "messages": 50662571,
+  "wallSeconds": 60.926296107,
+  "bugs": [
+    {
+      "name": "skip-flush",
+      "title": "Confirm writes before they reach the disk",
+      "runs": 500,
+      "caught": 372,
+      "firstSeed": 1
+    },
+    {
+      "name": "stale-reads",
+      "title": "Let a leader answer reads without checking it still leads",
+      "runs": 500,
+      "caught": 62,
+      "firstSeed": 2
+    },
+    {
+      "name": "skip-dedup",
+      "title": "Forget request IDs, so retries apply twice",
+      "runs": 500,
+      "caught": 424,
+      "firstSeed": 2
+    },
+    {
+      "name": "skip-vote-check",
+      "title": "Vote for candidates with an outdated log",
+      "runs": 500,
+      "caught": 234,
+      "firstSeed": 3
+    }
+  ]
+}

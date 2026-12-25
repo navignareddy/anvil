@@ -3,6 +3,7 @@ package check
 import (
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/navignareddy/anvil/internal/kv"
 )
@@ -20,7 +21,7 @@ func TestStaleReadIsExplained(t *testing.T) {
 		op(2, 40, 50, get, kv.Result{OK: true, Value: "a"}),
 		op(3, 60, 70, get, kv.Result{OK: true, Value: "b"}),
 	}
-	v := History(h, 0)
+	v := History(h, time.Second)
 	if v.Linearizable || v.Violation == nil {
 		t.Fatal("stale read accepted")
 	}
@@ -28,7 +29,7 @@ func TestStaleReadIsExplained(t *testing.T) {
 		t.Fatalf("got %+v", v.Violation)
 	}
 	h[2].Result.Value = "b"
-	if !History(h, 0).Linearizable {
+	if !History(h, time.Second).Linearizable {
 		t.Fatal("correct history rejected")
 	}
 }
@@ -39,11 +40,11 @@ func TestUnknownWriteMayLandLater(t *testing.T) {
 		op(2, 10, 20, kv.Command{Op: kv.Get, Key: "k"}, kv.Result{}),
 		op(2, 30, 40, kv.Command{Op: kv.Get, Key: "k"}, kv.Result{OK: true, Value: "x"}),
 	}
-	if !History(h, 0).Linearizable {
+	if !History(h, time.Second).Linearizable {
 		t.Fatal("an unknown write may take effect after its client gave up")
 	}
 	h[1].Result, h[2].Result = h[2].Result, h[1].Result
-	if History(h, 0).Linearizable {
+	if History(h, time.Second).Linearizable {
 		t.Fatal("a write must not disappear once seen")
 	}
 }

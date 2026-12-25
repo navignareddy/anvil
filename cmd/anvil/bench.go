@@ -9,10 +9,10 @@ import (
 	"os"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/navignareddy/anvil/client"
+	"github.com/navignareddy/anvil/internal/load"
 )
 
 // FailoverSummary is what "anvil failover -json" writes, in milliseconds.
@@ -22,26 +22,6 @@ type FailoverSummary struct {
 	P99     float64   `json:"p99Ms"`
 	Max     float64   `json:"maxMs"`
 	Samples []float64 `json:"samplesMs"`
-}
-
-// BenchResult is one row of "anvil bench -json".
-type BenchResult struct {
-	System    string  `json:"system"`
-	Op        string  `json:"op"`
-	Clients   int     `json:"clients"`
-	ValueSize int     `json:"valueBytes"`
-	Nodes     int     `json:"nodes"`
-	Ops       int     `json:"ops"`
-	PerSecond float64 `json:"perSecond"`
-	P50       float64 `json:"p50Ms"`
-	P99       float64 `json:"p99Ms"`
-}
-
-func percentile(sorted []float64, p float64) float64 {
-	if len(sorted) == 0 {
-		return 0
-	}
-	return sorted[min(len(sorted)-1, int(p*float64(len(sorted))))]
 }
 
 func writeJSON(path string, v any) error {
@@ -54,8 +34,6 @@ func writeJSON(path string, v any) error {
 	}
 	return os.WriteFile(path, append(b, '\n'), 0o644)
 }
-
-func ms(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
 
 // cmdFailover kills the leader again and again and measures the longest time a
 // steady writer goes without a confirmed write.
@@ -96,11 +74,11 @@ func cmdFailover(ctx context.Context, args []string) error {
 		if err := ses.Put(ctx, "probe", fmt.Sprint(i)); err != nil {
 			return err
 		}
-		sum.Samples = append(sum.Samples, ms(time.Since(start)))
+		sum.Samples = append(sum.Samples, load.MS(time.Since(start)))
 		c.agents[l-1].Start()
 	}
 	s := slices.Sorted(slices.Values(sum.Samples))
-	sum.Median, sum.P99, sum.Max = percentile(s, 0.5), percentile(s, 0.99), s[len(s)-1]
+	sum.Median, sum.P99, sum.Max = load.Percentile(s, 0.5), load.Percentile(s, 0.99), s[len(s)-1]
 	fmt.Printf("%d leader kills: writes resumed after %.0f ms (median), %.0f ms (p99), %.0f ms (worst)\n", sum.Rounds, sum.Median, sum.P99, sum.Max)
 	return writeJSON(*out, sum)
 }
@@ -137,14 +115,14 @@ func cmdBench(ctx context.Context, args []string) error {
 		cl, nodes = client.New(urls), len(urls)
 	}
 	value := strings.Repeat("x", *size)
-	var results []BenchResult
+	var results []load.Result
 	for _, lv := range strings.Split(*levels, ",") {
 		var n int
 		if _, err := fmt.Sscan(lv, &n); err != nil || n < 1 {
 			return fmt.Errorf("bad -clients value %q", lv)
 		}
 		for _, op := range []string{"write", "read"} {
-			r, err := Load(ctx, n, time.Duration(*secs)*time.Second, func(id int) func(context.Context, int) error {
+			r, err := load.Run(ctx, n, time.Duration(*secs)*time.Second, func(id int) func(context.Context, int) error {
 				ses := cl.Session()
 				if op == "write" {
 					return func(ctx context.Context, i int) error {
@@ -165,39 +143,4 @@ func cmdBench(ctx context.Context, args []string) error {
 		}
 	}
 	return writeJSON(*out, results)
-}
-
-// Load runs n closed-loop clients: each starts its next request as soon as the
-// last one is confirmed.
-func Load(ctx context.Context, n int, d time.Duration, newClient func(id int) func(context.Context, int) error) (BenchResult, error) {
-	var mu sync.Mutex
-	var all []float64
-	var firstErr error
-	var wg sync.WaitGroup
-	start := time.Now()
-	for id := range n {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			op := newClient(id)
-			var mine []float64
-			var err error
-			for i := 0; time.Since(start) < d && err == nil; i++ {
-				t := time.Now()
-				if err = op(ctx, i); err == nil {
-					mine = append(mine, ms(time.Since(t)))
-				}
-			}
-			mu.Lock()
-			defer mu.Unlock()
-			all = append(all, mine...)
-			if err != nil {
-				firstErr = err
-			}
-		}()
-	}
-	wg.Wait()
-	took := time.Since(start).Seconds()
-	slices.Sort(all)
-	return BenchResult{Ops: len(all), PerSecond: float64(len(all)) / took, P50: percentile(all, 0.5), P99: percentile(all, 0.99)}, firstErr
 }

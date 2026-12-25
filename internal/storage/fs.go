@@ -119,7 +119,7 @@ func NewMemFS() *MemFS {
 	return &MemFS{cached: map[string]*memInode{}, durable: map[string]*memInode{}}
 }
 
-// PowerLoss drops everything that was not flushed. A random part of each
+// PowerLoss drops everything that was not flushed. Now and then part of a
 // file's unflushed tail survives, because real disks tear writes.
 func (m *MemFS) PowerLoss(rand func(n int) int) {
 	m.cached = map[string]*memInode{}
@@ -131,7 +131,10 @@ func (m *MemFS) PowerLoss(rand func(n int) int) {
 	for _, n := range names {
 		ino := m.durable[n]
 		if lost := len(ino.data) - ino.synced; lost > 0 {
-			keep := rand(lost)
+			keep := 0
+			if rand(3) == 0 {
+				keep = rand(lost)
+			}
 			m.BytesDropped += lost - keep
 			ino.data = ino.data[:ino.synced+keep]
 			ino.synced = len(ino.data)

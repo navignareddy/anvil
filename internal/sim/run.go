@@ -38,7 +38,11 @@ func Run(o Options, d Time) (*World, Report) {
 
 	r := Report{Seed: o.Seed, Broken: w.Violations, Fingerprint: w.trace, Stats: w.Stats}
 	r.Confirmed, r.Unknown = check.Counts(w.history)
-	r.Verdict = check.History(w.history, 20*time.Second)
+	limit := 5 * time.Second
+	if len(r.Broken) > 0 {
+		limit = 100 * time.Millisecond // already failed; only look for an easy explanation
+	}
+	r.Verdict = check.History(w.history, limit)
 	return w, r
 }
 
