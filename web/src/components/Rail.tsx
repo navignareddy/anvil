@@ -47,7 +47,7 @@ function Outcome({ o }: { o: UserOp }) {
   const what = o.op === 'put' ? <>Save <b className="num font-medium">{o.key} = {o.value}</b></>
     : <>{o.op === 'get' ? 'Read' : 'Delete'} <b className="num font-medium">{o.key}</b></>
   let result
-  if (o.state === 'waiting') result = o.attempt > 1 ? `waiting for a majority, try ${o.attempt}` : 'on its way'
+  if (o.state === 'waiting') result = o.attempt > 1 ? `no answer yet, try ${o.attempt}` : 'on its way'
   else if (o.state === 'unknown') result = 'no answer. It may or may not have happened.'
   else if (o.op === 'get') result = o.found ? <>got <b className="num font-medium">{o.answer}</b></> : 'nothing saved there'
   else if (o.op === 'delete') result = o.found ? 'confirmed' : 'there was nothing to delete'
@@ -61,7 +61,7 @@ export function StoryLog() {
   return (
     <section aria-labelledby="story" className="flex min-h-0 flex-1 flex-col">
       <h2 id="story" className="mb-2 text-2xl">What just happened</h2>
-      <ol className="max-h-72 min-h-40 flex-1 overflow-y-auto pr-1 text-sm lg:max-h-none lg:basis-0" tabIndex={0}>
+      <ol className="max-h-72 min-h-40 flex-1 overflow-y-auto pr-1 text-sm lg:max-h-[22rem]" tabIndex={0}>
         {lines.map(({ i, e, t }) => (
           <li key={i} className="grid grid-cols-[4.2rem_1fr] gap-2 border-b border-line/60 py-1.5">
             <span className="num text-xs leading-5 text-soft">{clock(e.at)}</span>

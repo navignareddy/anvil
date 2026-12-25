@@ -14,7 +14,7 @@ export function Evidence() {
   return (
     <div>
       <h1 className="text-[clamp(3rem,7vw,5.5rem)] !font-black">
-        {n(check.runs)} disasters. {check.runs === check.passed ? 'Zero' : n(check.runs - check.passed)} broken promises.
+        {n(check.runs)} disasters.<br />{check.runs === check.passed ? 'Zero' : n(check.runs - check.passed)} broken promises.
       </h1>
       <p className="mt-4 max-w-[66ch] text-[17px] text-soft">
         Every run crashes servers, cuts links and loses messages for {check.virtualSecondsPerRun} simulated seconds. Porcupine then checks that each answer could have come from one server that never failed. A run it can't decide counts as a failure.

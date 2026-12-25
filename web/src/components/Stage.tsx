@@ -31,6 +31,7 @@ export function Stage() {
   const [menu, setMenu] = useState<number | null>(null)
   const [blade, setBlade] = useState<P[] | null>(null)
   const svg = useRef<SVGSVGElement>(null)
+  const small = useSmall()
   if (!frame) return <div className="aspect-[900/470] w-full" />
 
   const point = (e: React.PointerEvent): P => {
@@ -83,7 +84,7 @@ export function Stage() {
           </g>
         )}
         {frame.nodes.map((n) => (
-          <Server key={n.id} n={n} open={menu === n.id} onOpen={() => setMenu(menu === n.id ? null : n.id)} />
+          <Server key={n.id} n={n} scale={small ? 1.4 : 1} open={menu === n.id} onOpen={() => setMenu(menu === n.id ? null : n.id)} />
         ))}
         {blade && blade.length > 1 && (
           <polyline points={blade.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#12181b" strokeWidth="3" strokeLinecap="round" pointerEvents="none" />
@@ -93,6 +94,18 @@ export function Stage() {
       {menu !== null && <Menu n={frame.nodes[menu - 1]} frame={frame} close={() => setMenu(null)} />}
     </div>
   )
+}
+
+/** On a phone the servers are drawn larger, so that their labels stay readable. */
+function useSmall() {
+  const [small, setSmall] = useState(() => matchMedia('(max-width: 640px)').matches)
+  useEffect(() => {
+    const q = matchMedia('(max-width: 640px)')
+    const on = () => setSmall(q.matches)
+    q.addEventListener('change', on)
+    return () => q.removeEventListener('change', on)
+  }, [])
+  return small
 }
 
 function Link({ a, b, cut, dead, rate }: { a: number; b: number; cut: boolean; dead: boolean; rate: number }) {
@@ -132,7 +145,7 @@ const LABEL: Record<NodeView['role'], string> = {
   leader: 'Leader', follower: 'Follower', candidate: 'Wants votes', 'pre-candidate': 'No leader?', down: 'Down',
 }
 
-function Server({ n, open, onOpen }: { n: NodeView; open: boolean; onOpen: () => void }) {
+function Server({ n, scale, open, onOpen }: { n: NodeView; scale: number; open: boolean; onOpen: () => void }) {
   const p = at(n.id)
   const lead = n.role === 'leader'
   const voting = n.role === 'candidate' || n.role === 'pre-candidate'
@@ -140,7 +153,7 @@ function Server({ n, open, onOpen }: { n: NodeView; open: boolean; onOpen: () =>
   const [w, h] = lead ? [78, 58] : [66, 48]
   const ink = lead ? '#f2f5f6' : n.up ? '#12181b' : '#414e55'
   return (
-    <g transform={`translate(${p.x} ${p.y})`} role="button" tabIndex={0} aria-expanded={open}
+    <g transform={`translate(${p.x} ${p.y}) scale(${scale})`} role="button" tabIndex={0} aria-expanded={open}
       aria-label={`Server N${n.id}, ${LABEL[n.role]}${n.up ? `, term ${n.term}` : ''}${n.slow ? ', slow' : ''}`}
       style={{ cursor: 'pointer' }}
       onPointerDown={(e) => e.stopPropagation()} onClick={onOpen}

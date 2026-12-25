@@ -32,19 +32,16 @@ export function Console({ caption, onStop }: { caption: string | null; onStop: (
         {error && <p role="alert" className="mb-3 bg-hot-deep px-4 py-2 text-white">{error}</p>}
         {mode === 'live' && !connected && <p role="status" className="mb-3 bg-ink px-4 py-2 text-white">The live cluster is not answering. Trying again…</p>}
         <div className="stage px-5 pb-4 pt-5">
-          <Headline />
-          <div className="relative -mt-2">
-            <Stage />
-            <AnimatePresence>
-              {caption && (
-                <motion.div key="cap" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                  className="absolute inset-x-0 bottom-0 z-10 mx-auto flex max-w-2xl items-start gap-4 bg-ink px-5 py-4 text-white" role="status">
-                  <p className="flex-1 text-lg leading-snug">{caption}</p>
-                  <button className="link shrink-0 text-sm" onClick={onStop}>Stop</button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+          <AnimatePresence mode="wait" initial={false}>
+            {caption ? (
+              <motion.div key="caption" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                className="flex min-h-24 items-start gap-4 bg-ink px-5 py-4 text-white" role="status">
+                <p className="flex-1 text-xl font-medium leading-snug">{caption}</p>
+                <button className="link shrink-0 text-sm" onClick={onStop}>Stop</button>
+              </motion.div>
+            ) : <Headline key="headline" />}
+          </AnimatePresence>
+          <div className="mt-3 sm:-mt-1"><Stage /></div>
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             {mode === 'private' ? <Legend /> : <p className="text-sm text-soft">Moving dashes show how busy each link is.</p>}
             <p className="text-sm font-medium">Select a server, or drag across links to cut them.</p>
@@ -53,6 +50,7 @@ export function Console({ caption, onStop }: { caption: string | null; onStop: (
         <Breakers />
         {mode === 'private' && <div className="mt-4"><TimeBar /></div>}
         {tape && <p className="mt-2 text-sm text-soft">You are looking at the past. Press "Play on" to continue from here. What came after will be replaced.</p>}
+        <div className="mt-6"><Ledger /></div>
       </div>
 
       <aside className="flex min-w-0 flex-col gap-6">
@@ -63,7 +61,6 @@ export function Console({ caption, onStop }: { caption: string | null; onStop: (
         <TryIt />
         <StoryLog />
       </aside>
-      <div className="min-w-0 lg:col-span-2"><Ledger /></div>
     </div>
   )
 }

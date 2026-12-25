@@ -12,13 +12,13 @@ export function ViolationView({ v, dark }: { v: Verdict; dark?: boolean }) {
   }
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[420px] text-left text-sm">
+      <table className={`w-full text-left text-sm ${dark ? '' : 'min-w-[420px]'}`}>
         <caption className={`pb-2 text-left ${dark ? 'text-white/80' : 'text-soft'}`}>What happened to <span className="num">{v.key}</span></caption>
         <tbody>
           {v.lines.map((l, i) => (
             <tr key={i} className={l.bad ? 'bg-hot-deep font-semibold text-white' : dark ? 'border-b border-white/20' : 'border-b border-line/70'}>
-              <td className="num w-20 px-2 py-1.5 text-xs">{clock(l.call)}</td>
-              <td className="w-20 px-2 py-1.5">{who(l.client)}</td>
+              <td className="num whitespace-nowrap px-2 py-1.5 text-xs">{clock(l.call)}</td>
+              <td className="whitespace-nowrap px-2 py-1.5">{who(l.client)}</td>
               <td className="px-2 py-1.5">{l.text}{!l.return && ' (no answer)'}</td>
             </tr>
           ))}

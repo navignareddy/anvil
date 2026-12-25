@@ -1,8 +1,8 @@
 {
   "seconds": 60,
-  "operations": 1121,
+  "operations": 172665,
   "unknownOutcomes": 0,
-  "kills": 2,
-  "partitions": 0,
+  "kills": 28,
+  "partitions": 16,
   "linearizable": true
 }

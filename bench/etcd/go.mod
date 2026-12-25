@@ -1,6 +1,6 @@
 module github.com/navignareddy/anvil/bench/etcd
 
-go 1.27.5
+go 1.27.0
 
 require (
 	github.com/navignareddy/anvil v0.0.0
